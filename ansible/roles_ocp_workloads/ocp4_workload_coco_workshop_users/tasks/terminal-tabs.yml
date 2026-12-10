@@ -1,12 +1,23 @@
 ---
 # One wetty terminal tab per persona. Each pod SSHes to the bastion as the
-# student user and only exports that persona's KUBECONFIG, so the terminals
-# work as soon as the kubeconfigs created by this role exist.
+# student user and attaches to a per-persona tmux session that exports that
+# persona's KUBECONFIG and starts in the persona's home directory, so the
+# terminals work as soon as the kubeconfigs created by this role exist and
+# survive a page reload (the tmux session outlives the SSH connection).
 #
 # The terminals are plain Kubernetes objects (Namespace, Deployment, Service,
 # Route) rendered from templates/terminals.yaml.j2 and applied with the k8s
 # module: no helm and no chart repository involved. Helm stays exclusive to
 # the CoCo stack installation (ocp4_workload_coco_helm_install).
+
+- name: Ensure tmux is installed for the terminal tabs
+  # The tabs attach to a tmux session on the bastion. The common role usually
+  # installs tmux, but the bastion may be provisioned without it; install it
+  # here so the terminal command cannot fail.
+  become: true
+  ansible.builtin.package:
+    name: tmux
+    state: present
 
 - name: Apply the terminal tabs
   kubernetes.core.k8s:

@@ -73,8 +73,11 @@ ocp4_workload_coco_workshop_users_tmp_htpasswd: "/tmp/coco-workshop-users-{{ gui
 
 # -------------------------------------------------------------------
 # Terminal tabs: one wetty pod per persona, SSHing to the bastion as the
-# student user and exporting that persona's KUBECONFIG. Plain Kubernetes
-# objects rendered from templates/terminals.yaml.j2 — no helm involved;
+# student user and attaching to a per-persona tmux session that exports that
+# persona's KUBECONFIG and starts in the persona's home directory. The tmux
+# session outlives the SSH connection, so a page reload reattaches to the
+# same shell with its scrollback instead of starting a fresh one. Plain
+# Kubernetes objects rendered from templates/terminals.yaml.j2 — no helm involved;
 # helm is exclusive to the CoCo stack installation
 # (ocp4_workload_coco_helm_install), whose terminal stage must stay off
 # (ocp4_workload_coco_helm_install_terminal_tabs_enabled: false).

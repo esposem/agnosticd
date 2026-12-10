@@ -1,6 +1,13 @@
 # One wetty terminal per workshop persona. Each pod SSHes to the bastion as
-# the student user and only exports that persona's KUBECONFIG, so a tab is
-# a plain interactive shell logged into the cluster as that persona.
+# the student user and attaches to a per-persona tmux session. The session
+# exports that persona's KUBECONFIG and starts in the persona's own home
+# directory, exactly like the plain interactive shell it replaces, but it
+# lives on the bastion: a page reload only drops the SSH client, the shell
+# (and its scrollback) survives and the reconnect reattaches to it.
+#
+# `tmux new-session -A` attaches when the session exists and creates it
+# otherwise; the shell-command (KUBECONFIG export + cd) is only used on
+# creation, since an existing session already has that environment.
 #
 # Args are built with to_json so values containing YAML special characters
 # (passwords, paths) stay a single, literal argv element.
@@ -45,8 +52,12 @@ spec:
             - {{ ('--ssh-user=' ~ ocp4_workload_coco_workshop_users_terminal_bastion_user) | to_json }}
             - --ssh-auth=password
             - {{ ('--ssh-pass=' ~ ocp4_workload_coco_workshop_users_terminal_bastion_password) | to_json }}
-            - {{ ('--command=export KUBECONFIG=' ~ terminal.kubeconfig
-                  ~ '; cd ~/' ~ terminal.name ~ '; exec bash') | to_json }}
+            - {{ ('--command=exec tmux new-session -A -s coco-'
+                  ~ (terminal.name | regex_replace('[^A-Za-z0-9_-]', '-'))
+                  ~ ' -c ' ~ ocp4_workload_coco_workshop_users_home ~ '/' ~ terminal.name
+                  ~ ' "export KUBECONFIG=' ~ terminal.kubeconfig
+                  ~ '; cd ' ~ ocp4_workload_coco_workshop_users_home ~ '/' ~ terminal.name
+                  ~ '; exec bash"') | to_json }}
           ports:
             - name: http
               containerPort: 3000

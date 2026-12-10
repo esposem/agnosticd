@@ -4,8 +4,10 @@
 #
 # Non-destructive by design: the htpasswd Secret and the OAuth configuration
 # created by ocp4_workload_authentication are extended, never replaced.
-# No OS users and no tmux: every terminal tab SSHes to the bastion as
-# {{ student_name }} and only exports a different KUBECONFIG.
+# No OS users: every terminal tab SSHes to the bastion as {{ student_name }}
+# and attaches to a per-persona tmux session that exports that persona's
+# KUBECONFIG and starts in its home directory. The tmux session survives the
+# SSH disconnect, so a showroom page reload keeps the shell and scrollback.
 # ---------------------------------------------------------------------------
 
 - name: Get OAuth cluster configuration
