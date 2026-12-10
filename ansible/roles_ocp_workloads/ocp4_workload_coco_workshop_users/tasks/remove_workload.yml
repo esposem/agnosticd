@@ -210,6 +210,13 @@
         path: "{{ ocp4_workload_coco_workshop_users_tmp_htpasswd }}"
         state: absent
 
+- name: Remove the privileged SCC from the admin debug namespace service account
+  ansible.builtin.command: >-
+    oc adm policy remove-scc-from-user privileged -z default
+    -n {{ ocp4_workload_coco_workshop_users_malicious_namespace }}
+  changed_when: false
+  ignore_errors: true
+
 - name: Workshop users removal complete
   ansible.builtin.debug:
     msg: "Workshop personas removed"

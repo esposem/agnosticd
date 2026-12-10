@@ -312,7 +312,20 @@
             + [ocp4_workload_coco_workshop_users_trustee_namespace]
             + [ocp4_workload_coco_workshop_users_cert_manager_namespace]
             + [ocp4_workload_coco_workshop_users_cert_manager_operand_namespace]
+            + [ocp4_workload_coco_workshop_users_osc_namespace]
             + [ocp4_workload_coco_workshop_users_malicious_namespace] }}"
+
+- name: Grant the privileged SCC to the admin debug namespace service account
+  # The Kata RPM helper (update-kata-rpm.sh) runs `oc debug node/...` in
+  # the admin-only namespace (malicious). oc debug pods use that
+  # namespace's default service account, which needs the privileged SCC.
+  # Scoping the grant here keeps it away from default, where the devel
+  # persona has edit access.
+  ansible.builtin.command: >-
+    oc adm policy add-scc-to-user privileged -z default
+    -n {{ ocp4_workload_coco_workshop_users_malicious_namespace }}
+  register: r_coco_admin_debug_scc
+  changed_when: "'added to' in r_coco_admin_debug_scc.stdout"
 
 - name: List existing namespaces
   kubernetes.core.k8s_info:

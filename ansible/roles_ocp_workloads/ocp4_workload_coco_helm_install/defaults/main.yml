@@ -103,6 +103,11 @@ ocp4_workload_coco_helm_install_runtimeclass_wait_timeout: 2700
 ocp4_workload_coco_helm_install_kata_rpm_enabled: false
 ocp4_workload_coco_helm_install_kata_rpm_url: ""
 ocp4_workload_coco_helm_install_kata_rpm_gdrive_id: ""
+# Namespace used by helpers/update-kata-rpm.sh for the oc debug pod. It
+# must be a namespace where the default service account has the
+# privileged SCC; the workshop-users role creates "malicious" for the
+# admin persona (devel/opsec have no access there).
+ocp4_workload_coco_helm_install_kata_rpm_debug_namespace: malicious
 
 # The wetty terminal tabs and their user data variables
 # (opsec_url / devel_url / admin_url / openshift_console_url) are owned by

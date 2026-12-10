@@ -41,6 +41,33 @@
       ({{ ocp4_workload_coco_helm_install_charts_repo }},
       ref {{ ocp4_workload_coco_helm_install_charts_repo_ref }}).
 
+- name: Ensure the Kata RPM debug namespace exists
+  kubernetes.core.k8s:
+    state: present
+    definition:
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: "{{ ocp4_workload_coco_helm_install_kata_rpm_debug_namespace }}"
+
+- name: Grant the privileged SCC to the debug namespace service account
+  # oc debug node/... pods use the namespace's default service account,
+  # which needs the privileged SCC. Keep the grant on the admin-only
+  # namespace rather than default (which the devel persona can edit).
+  ansible.builtin.command: >-
+    oc adm policy add-scc-to-user privileged -z default
+    -n {{ ocp4_workload_coco_helm_install_kata_rpm_debug_namespace }}
+  register: r_coco_kata_rpm_scc
+  changed_when: "'added to' in r_coco_kata_rpm_scc.stdout"
+
+- name: Point the Kata RPM helper at the admin debug namespace
+  # The cloned helper hardcodes DEBUG_POD_NAMESPACE=default.
+  ansible.builtin.replace:
+    path: "{{ ocp4_workload_coco_helm_install_charts_dir }}/helpers/update-kata-rpm.sh"
+    regexp: '^DEBUG_POD_NAMESPACE=.*$'
+    replace: >-
+      DEBUG_POD_NAMESPACE={{ ocp4_workload_coco_helm_install_kata_rpm_debug_namespace }}
+
 - name: Ensure gdown is installed when the RPM comes from Google Drive
   when: ocp4_workload_coco_helm_install_kata_rpm_url | default('') | length == 0
   block:
