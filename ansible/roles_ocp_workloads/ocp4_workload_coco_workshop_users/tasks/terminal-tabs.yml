@@ -1,22 +1,28 @@
 ---
 # One wetty terminal tab per persona. Each pod SSHes to the bastion as the
-# student user and attaches to a per-persona tmux session that exports that
+# student user and attaches to a per-persona screen session that exports that
 # persona's KUBECONFIG and starts in the persona's home directory, so the
 # terminals work as soon as the kubeconfigs created by this role exist and
-# survive a page reload (the tmux session outlives the SSH connection).
+# survive a page reload (the screen session outlives the SSH connection).
+#
+# Screen is the default multiplexer. The tmux variant is kept, commented out,
+# in templates/terminals.yaml.j2 so the two can be compared; both packages are
+# installed. Mouse support is left off in both.
 #
 # The terminals are plain Kubernetes objects (Namespace, Deployment, Service,
 # Route) rendered from templates/terminals.yaml.j2 and applied with the k8s
 # module: no helm and no chart repository involved. Helm stays exclusive to
 # the CoCo stack installation (ocp4_workload_coco_helm_install).
 
-- name: Ensure tmux is installed for the terminal tabs
-  # The tabs attach to a tmux session on the bastion. The common role usually
-  # installs tmux, but the bastion may be provisioned without it; install it
-  # here so the terminal command cannot fail.
+- name: Ensure the terminal multiplexers are installed
+  # screen runs the terminal tabs (default); tmux is installed as well so the
+  # commented-out tmux variant in the template can be tried without changing
+  # the packages. The common role usually installs tmux, but do not rely on it.
   become: true
   ansible.builtin.package:
-    name: tmux
+    name:
+      - screen
+      - tmux
     state: present
 
 - name: Apply the terminal tabs

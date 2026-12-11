@@ -1,13 +1,14 @@
 # One wetty terminal per workshop persona. Each pod SSHes to the bastion as
-# the student user and attaches to a per-persona tmux session. The session
+# the student user and attaches to a per-persona screen session (the default
+# multiplexer; a tmux variant is kept below, commented out). The session
 # exports that persona's KUBECONFIG and starts in the persona's own home
 # directory, exactly like the plain interactive shell it replaces, but it
 # lives on the bastion: a page reload only drops the SSH client, the shell
 # (and its scrollback) survives and the reconnect reattaches to it.
 #
-# `tmux new-session -A` attaches when the session exists and creates it
-# otherwise; the shell-command (KUBECONFIG export + cd) is only used on
-# creation, since an existing session already has that environment.
+# `screen -d -R` resumes the named session (detaching any stale client) and
+# creates it when missing; the exported KUBECONFIG and the working directory
+# come from the SSH command on creation and persist in the session afterwards.
 #
 # Args are built with to_json so values containing YAML special characters
 # (passwords, paths) stay a single, literal argv element.
@@ -19,6 +20,16 @@ metadata:
   labels:
     app.kubernetes.io/part-of: showroom
 {% for terminal in ocp4_workload_coco_workshop_users_terminals %}
+{% set tmux_command = '--command=exec tmux new-session -A -s coco-'
+     ~ (terminal.name | regex_replace('[^A-Za-z0-9_-]', '-'))
+     ~ ' -c ' ~ ocp4_workload_coco_workshop_users_home ~ '/' ~ terminal.name
+     ~ ' "export KUBECONFIG=' ~ terminal.kubeconfig
+     ~ '; cd ' ~ ocp4_workload_coco_workshop_users_home ~ '/' ~ terminal.name
+     ~ '; exec bash"' %}
+{% set screen_command = '--command=export KUBECONFIG=' ~ terminal.kubeconfig
+     ~ '; cd ' ~ ocp4_workload_coco_workshop_users_home ~ '/' ~ terminal.name
+     ~ '; exec screen -d -R coco-'
+     ~ (terminal.name | regex_replace('[^A-Za-z0-9_-]', '-')) %}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -52,12 +63,10 @@ spec:
             - {{ ('--ssh-user=' ~ ocp4_workload_coco_workshop_users_terminal_bastion_user) | to_json }}
             - --ssh-auth=password
             - {{ ('--ssh-pass=' ~ ocp4_workload_coco_workshop_users_terminal_bastion_password) | to_json }}
-            - {{ ('--command=exec tmux new-session -A -s coco-'
-                  ~ (terminal.name | regex_replace('[^A-Za-z0-9_-]', '-'))
-                  ~ ' -c ' ~ ocp4_workload_coco_workshop_users_home ~ '/' ~ terminal.name
-                  ~ ' "export KUBECONFIG=' ~ terminal.kubeconfig
-                  ~ '; cd ' ~ ocp4_workload_coco_workshop_users_home ~ '/' ~ terminal.name
-                  ~ '; exec bash"') | to_json }}
+            # tmux variant (disabled): remove the leading "# " from the tmux
+            # line and add it to the screen line to run this tab in tmux.
+            # - {{ tmux_command | to_json }}
+            - {{ screen_command | to_json }}
           ports:
             - name: http
               containerPort: 3000
